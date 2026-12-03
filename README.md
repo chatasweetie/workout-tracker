@@ -659,9 +659,23 @@ Run tests from the repository root:
 python -m pytest
 ```
 
-Selection, activity logging, backup/restore, and exercise editing/synchronization tests are
-implemented. Broader import, tracking, review, and expiration coverage should
-be verified or expanded as the project develops.
+Automated tests cover exercise selection, activity logging, backup/restore,
+exercise editing/CSV synchronization, history visualizations, previous strength
+performance, the macOS launcher, and workout lifecycle behavior.
+
+Workout lifecycle tests check strength-set replacement and validation, persistence
+after refreshing, completion and finish rules, transaction rollback, review-note
+creation/resolution, and the strict 24-hour expiration boundary. They use
+temporary databases and synthetic exercises, never the real workout database.
+
+Run just the workout lifecycle tests with:
+
+```bash
+.venv/bin/python -m pytest tests/test_workout_lifecycle.py -q
+```
+
+Standalone CSV import and browser/timer behavior still need dedicated automated
+coverage; the manual checklist below remains useful.
 
 ### Manual acceptance checklist
 
@@ -773,7 +787,7 @@ Keep local databases and backup files out of Git.
 ## Planned Improvements
 
 - Background scheduled backups that run without opening the app.
-- Additional automated tests.
+- Automated CSV import and browser/timer tests.
 - Local image downloads.
 - Stable exercise identifiers.
 - In-app exercise creation.
