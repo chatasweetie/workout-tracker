@@ -40,7 +40,58 @@ def register_tracking_routes(app, get_db):
 
         return session
 
-    def load_items(session_id):
+    def load_sets(item_id):
+        return [
+            dict(record)
+            for record in get_db().execute(
+                """
+                SELECT set_number, reps, weight
+                FROM strength_sets
+                WHERE session_item_id = ?
+                ORDER BY set_number
+                """,
+                (item_id,),
+            ).fetchall()
+        ]
+
+    def previous_performance(exercise_id, session_id, started_at):
+        previous = get_db().execute(
+            """
+            SELECT si.id AS item_id, s.date
+            FROM session_items AS si
+            JOIN sessions AS s ON s.id = si.session_id
+            WHERE si.exercise_id = ?
+              AND si.session_id != ?
+              AND si.status = 'done'
+              AND julianday(s.started_at) < julianday(?)
+              AND julianday(COALESCE(si.completed_at, s.started_at)) < julianday(?)
+              AND EXISTS (
+                  SELECT 1 FROM strength_sets AS ss
+                  WHERE ss.session_item_id = si.id
+                    AND (ss.reps IS NOT NULL OR ss.weight IS NOT NULL)
+              )
+            ORDER BY julianday(COALESCE(si.completed_at, s.started_at)) DESC,
+                     s.id DESC, si.id DESC
+            LIMIT 1
+            """,
+            (exercise_id, session_id, started_at, started_at),
+        ).fetchone()
+        if previous is None:
+            return None
+        previous_date = date.fromisoformat(previous["date"])
+        return {
+            "date": previous["date"],
+            "display_date": (
+                f"{previous_date.strftime('%B')} {previous_date.day}, {previous_date.year}"
+            ),
+            "days_ago": (date.today() - previous_date).days,
+            "sets": [
+                row for row in load_sets(previous["item_id"])
+                if row["reps"] is not None or row["weight"] is not None
+            ],
+        }
+
+    def load_items(session_id, started_at=None):
         conn = get_db()
 
         rows = conn.execute(
@@ -93,18 +144,12 @@ def register_tracking_routes(app, get_db):
                 ).fetchall()
             ]
             
-            item["sets"] = [
-                dict(record)
-                for record in conn.execute(
-                    """
-                    SELECT set_number, reps, weight
-                    FROM strength_sets
-                    WHERE session_item_id = ?
-                    ORDER BY set_number
-                    """,
-                    (item["item_id"],),
-                ).fetchall()
-            ]
+            item["sets"] = load_sets(item["item_id"])
+            if started_at is not None:
+                item["previous_performance"] = (
+                    previous_performance(item["exercise_id"], session_id, started_at)
+                    if item["type"] == "strength" else None
+                )
             item["save_url"] = url_for(
                 "save_item",
                 item_id=item["item_id"],
@@ -122,7 +167,7 @@ def register_tracking_routes(app, get_db):
                 url_for("session_summary", session_id=session_id)
             )
 
-        items = load_items(session_id)
+        items = load_items(session_id, started_at=session["started_at"])
 
         if not items:
             abort(404, description="This session has no exercises.")

@@ -293,6 +293,24 @@ Saving replaces the existing set records for that exercise occurrence rather tha
 
 Weight may be zero. Reps, when entered, must be positive whole numbers.
 
+### Previous strength performance
+
+During a strength exercise, **Previous performance** appears below the image and
+shows the date and saved
+sets from its most recent completed occurrence with logged reps or weight before
+the current workout started. Dates use **December 1, 2026 · 1 day ago** format,
+with elapsed calendar days calculated from today's local date when loading the
+workout.
+
+This is a read-only reference: it never prefills or changes today's inputs.
+Missing reps or weight are labelled **not logged**, while zero weight remains
+zero. Exercises without qualifying history show an explicit empty-state message.
+
+Skipped/pending occurrences, occurrences without logged values, and the current
+workout are excluded. Earlier unfinished workouts can contribute a completed
+exercise. Older records without a completion timestamp use the workout's start
+time. History follows the exercise ID, including app-based renames.
+
 ## Walk / Run / Bike Logging
 
 On the homepage, choose **Log a walk, run, or bike ride**.
@@ -756,8 +774,11 @@ Keep local databases and backup files out of Git.
 
 - Background scheduled backups that run without opening the app.
 - Additional automated tests.
-- Previous strength performance displayed during workouts.
 - Local image downloads.
 - Stable exercise identifiers.
 - In-app exercise creation.
 - CSV export.
+- add other routine tracking
+  - retional usage
+  - night strentching
+  - journaling

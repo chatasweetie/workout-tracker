@@ -126,6 +126,7 @@ function render() {
 renderOpenExerciseNotes(item);
 
   $("strength-fields").hidden = item.type !== "strength";
+  renderPreviousPerformance(item);
   $("set-rows").replaceChildren();
 
   if (item.type === "strength") {
@@ -137,6 +138,34 @@ renderOpenExerciseNotes(item);
 
   dirty = false;
   setBusy(false);
+}
+
+function renderPreviousPerformance(item) {
+  $("previous-performance").hidden = item.type !== "strength";
+  $("previous-performance-sets").replaceChildren();
+  $("previous-performance-message").textContent = "";
+
+  if (item.type !== "strength") return;
+
+  const previous = item.previous_performance;
+  if (!previous) {
+    $("previous-performance-message").textContent =
+      "No previous logged performance for this exercise.";
+    return;
+  }
+
+  const days = Math.abs(previous.days_ago);
+  const dayCount = `${days} ${days === 1 ? "day" : "days"}`;
+  const relativeDate = previous.days_ago < 0 ? `in ${dayCount}` : `${dayCount} ago`;
+  $("previous-performance-message").textContent =
+    `${previous.display_date} · ${relativeDate}`;
+  for (const set of previous.sets) {
+    const row = document.createElement("li");
+    const reps = set.reps == null ? "Reps not logged" : `${set.reps} reps`;
+    const weight = set.weight == null ? "Weight not logged" : `${set.weight} lb`;
+    row.textContent = `Set ${set.set_number}: ${reps}, ${weight}`;
+    $("previous-performance-sets").append(row);
+  }
 }
 
 function showImage(item) {
