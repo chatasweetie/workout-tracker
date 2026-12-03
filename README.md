@@ -18,6 +18,8 @@ It runs on a laptop in a browser. The browser or laptop display can be mirrored 
 - Record completed and skipped exercises.
 - Log actual strength sets, reps, and weight in pounds.
 - Log walks, runs, and bike rides with a date, duration, and distance.
+- Log retinol usage by date and application locations.
+- Follow a resumable night routine with skin observations, retinol, stretches, and a journal prompt.
 - Save exercise-review notes for later corrections.
 - Automatically finish sessions when every exercise is completed or skipped.
 - View workout summaries and history.
@@ -331,6 +333,109 @@ exercise rotation or completion counts. They are stored in the same SQLite
 database and included in its backups. No CSV import or export is needed.
 This version supports adding and viewing activities, not editing or deleting them.
 
+## Night Routine
+
+On the homepage, choose a routine date and **Start or resume night routine**.
+There is one routine per date. Starting again resumes the same record; crossing
+midnight does not change it. Unfinished nights appear on the homepage and all
+nights can be reopened from History. Unlike daytime workouts, night routines
+do not expire after 24 hours.
+Night routine headings, resume links, and history entries display dates as
+**Thursday, December 3, 2026**; date inputs and stored dates retain ISO format.
+
+The four steps are optional and editable, except that a completed journal
+prompt cannot be un-used. Use each step's Save or Skip button before leaving.
+Progress is saved on those actions, not automatically while typing.
+
+1. **Skin check:** choose **No issues** or record symptoms separately for each
+   affected face/neck area or Body. Each area has symptom checkboxes, a
+   mild/moderate/severe rating, and optional notes. These are observations, not
+   diagnoses or claims that retinol caused them. No issues clears that night's
+   saved observations.
+   The browser checks that each affected area has a severity before saving and
+   opens any collapsed area needing attention, keeping your entries on the page.
+2. **Retinol:** record Used with Face/Neck/Body selections, Not used tonight,
+   or skip logging. Repeated saves update the same routine-linked usage record.
+   Not used removes only the usage entry created by that routine; older standalone
+   logs are preserved. The standalone retinol page remains available.
+   When Used is selected, the browser requires at least one location before
+   submitting. Not used and Skip do not require application locations.
+3. **Night stretching:** generate one active stretch for every non-Balance
+   body-focus area. Night-only completion history favors less-used exercises,
+   with least-recent completion breaking ties. Standing exercises come before
+   floor exercises. Coverage takes priority over an approximate 10-minute target:
+   the page shows configured hold time and the number of exercises without timers.
+   Follow each exercise's dose; the existing timers and side-switch buffers work
+   as in daytime workouts. Save, complete, skip, and resume the saved sequence.
+   Skipped stretches can be resumed without losing completed stretches.
+4. **Journaling:** display a random unused prompt from [data/prompts](data/prompts),
+   one prompt per nonblank line. The supplied collection has 100 unique prompts.
+   **Choose another prompt (once tonight)** allows one optional replacement per
+   routine date. The limit persists across reloads, restarts, and skipping/resuming;
+   the declined prompt remains unused and will not be offered again that night.
+   If there is no other unused prompt, replacement is unavailable. Returning shows
+   the saved choice. Only **Mark journaling complete** consumes it. After every prompt
+   is complete, explicitly choose **Start a new shuffled cycle** to permit repeats.
+   No journal response is requested or stored. If two open nights have selected
+   the same prompt, completing one requires requesting an available prompt on
+   the other night. Recovery from an unavailable prompt does not spend the
+   optional replacement; it cannot reoffer that night's declined prompt.
+
+### Optional YouTube soundtrack
+
+The night stretching player offers Gentle piano, Piano and nature sounds,
+Ambient relaxation, Surprise me, or No music. Select a style, then click
+**Open music on YouTube**. Playback opens in a separate tab and never autoplays
+from the tracker. Your selection is remembered in this browser when local
+storage is available.
+
+YouTube requires internet and may play ads. Control playback/volume there;
+leaving or finishing the tracker does not stop that tab. The tracker neither
+downloads music nor sends your routine or symptom records to YouTube.
+
+### Night routine history and storage
+
+The calendar shows each logged night-routine activity separately:
+
+- **Retinol:** an application was logged (including existing standalone entries).
+- **Skin issues:** the skin check was saved with one or more affected areas.
+  No issues, pending checks, and skipped checks do not receive this badge.
+- **Night stretching:** at least one stretch was completed. It is labelled
+  **partial** until every planned stretch is completed, including when remaining
+  stretches were skipped.
+- **Journaling:** the journaling step was marked complete, not merely shown or skipped.
+
+These replace the generic Night routine calendar badge. Detailed history includes completed
+stretch counts, partial/complete status, and whether skin issues were logged.
+Open the routine to see symptoms and notes; these and prompt text are not exposed
+in the main History list. Routine-linked retinol usage also retains its Retinol
+badge and locations.
+
+Night stretches do not count toward daytime active days, workout counts,
+body-area coverage, strength charts, or daytime exercise rotation.
+All routine records, skin observations, selected prompts, and completed-prompt
+cycles live in the existing local database and its backups. These records are
+not encrypted by the app. No new packages, accounts, or cloud storage are required.
+
+## Retinol Usage Logging
+
+Use the Retinol step in the homepage's **Night routine**, or choose **Log retinol
+usage** from History for the standalone log. Enter the date (defaulting to
+today) and select any combination of **Face**, **Neck**, and **Body**.
+At least one location is required; select Face and Neck to record both.
+
+Saved entries appear on the retinol page, newest usage date first, with the
+latest entry first when dates match. Refreshing after a save does not add another
+entry. This version supports adding and viewing usage, not editing or deleting it.
+
+Retinol records appear in the workout and activity calendar with a **Retinol**
+badge and in detailed History with their application locations. Clicking a date
+filters all record types for that day. Multiple entries on a date retain their
+count and individual details. Retinol usage does not affect active days, workout
+or cardio metrics, or exercise selection. Records are stored in the same SQLite
+database and included in its backups; no CSV changes are needed.
+Restarting the app creates the new table without reimporting existing exercises.
+
 ## Exercise Notes and Reviews
 
 The workout player has one notes section, used for exercise-level corrections and personal adjustments.
@@ -499,10 +604,13 @@ Times use 12-hour format:
 9:05 am
 ```
 
-History combines workout sessions and Walk / Run / Bike entries, newest date first.
-Within a date, entries are ordered by when the session was started or the activity
+History combines workout sessions, Walk / Run / Bike entries, retinol usage, and night routines,
+newest date first.
+Within a date, entries are ordered by when the session was started or the entry
 was recorded. Workout sessions retain summary links and Resume links for unfinished
 sessions. Activity entries show their type, duration in minutes, and distance in miles.
+Retinol entries show their application locations.
+Night routine entries link to their steps and show stretching and skin-check summaries.
 
 ### History visualizations
 
@@ -510,7 +618,8 @@ All five views appear above the detailed History list, without external chart
 services or JavaScript chart dependencies:
 
 - **Monthly calendar:** previous/current/next month navigation and labelled badges
-  for full, flexibility, walk, run, and bike records. Open and skip-only sessions
+  for full, flexibility, walk, run, bike, retinol, skin issues, night stretching,
+  and journaling records. Open and skip-only sessions
   are identified. Click a day to filter the detailed list; Show all records clears
   that filter.
 - **This-week cards:** Monday through today. Active days contain at least one
@@ -595,6 +704,14 @@ The application uses these tables:
 | `strength_sets` | Actual strength performance |
 | `exercise_review_notes` | Exercise corrections and review status |
 | `activity_logs` | Walk, run, and bike dates, minutes, and miles |
+| `retinol_logs` | Usage dates and Face/Neck/Body application flags |
+| `night_routines` | Unique routine dates, step statuses, linked retinol usage, and selected prompt |
+| `night_skin_issues` | Symptoms, severity, and optional notes per area per night |
+| `night_stretch_items` | Separate nighttime exercise sequences and outcomes |
+| `night_prompts` | Imported prompt text, stable content-derived IDs, and availability |
+| `night_prompt_state` | Current prompt cycle |
+| `night_prompt_uses` | Completed prompts per cycle, without journal responses |
+| `night_prompt_replacements` | One optional prompt replacement per routine, retaining the declined prompt ID |
 
 Completion counts and last-completed values are derived from saved exercise outcomes.
 
@@ -615,11 +732,15 @@ health-tracker/
 │   ├── tracking.py
 │   ├── history_metrics.py
 │   ├── activities.py
+│   ├── retinol.py
+│   ├── night.py
 │   ├── reviews.py
 │   ├── exercise_editing.py
 │   ├── templates/
 │   │   ├── index.html
 │   │   ├── activities.html
+│   │   ├── retinol.html
+│   │   ├── night.html
 │   │   ├── exercises.html
 │   │   ├── edit_exercise.html
 │   │   ├── workout.html
@@ -633,10 +754,13 @@ health-tracker/
 │       └── js/
 │           ├── edit-exercise.js
 │           ├── workout.js
+│           ├── night-music.js
+│           ├── night-forms.js
 │           └── stretch-timer.js
 ├── data/
 │   ├── stretch.csv
 │   ├── strength.csv
+│   ├── prompts
 │   └── workout.db
 ├── tests/
 ├── backup.py
@@ -659,7 +783,7 @@ Run tests from the repository root:
 python -m pytest
 ```
 
-Automated tests cover exercise selection, activity logging, backup/restore,
+Automated tests cover exercise selection, activity and retinol logging, night routines, backup/restore,
 exercise editing/CSV synchronization, history visualizations, previous strength
 performance, the macOS launcher, and workout lifecycle behavior.
 
@@ -690,6 +814,9 @@ coverage; the manual checklist below remains useful.
 - [ ] Resolve a review note.
 - [ ] Edit and rename an exercise in the app, then verify the CSV and history.
 - [ ] Log a walk, run, and bike ride and verify dates, minutes, and miles after refreshing.
+- [ ] Log retinol usage with multiple locations and verify the saved date and selections.
+- [ ] Save and resume a night routine, finish stretches, and complete a journal prompt.
+- [ ] Open a night soundtrack on YouTube and verify playback controls in its separate tab.
 - [ ] Finish a session and inspect its summary.
 - [ ] Verify expired-session cleanup using test data.
 - [ ] Test readability and controls on the TV.
@@ -792,7 +919,3 @@ Keep local databases and backup files out of Git.
 - Stable exercise identifiers.
 - In-app exercise creation.
 - CSV export.
-- add other routine tracking
-  - retional usage
-  - night strentching
-  - journaling

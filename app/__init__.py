@@ -1,9 +1,11 @@
 import os
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from app.reviews import register_review_routes
 from app.exercise_editing import register_exercise_edit_routes
 from app.activities import register_activity_routes
+from app.retinol import register_retinol_routes
+from app.night import register_night_routes
 
 
 from flask import (
@@ -40,6 +42,11 @@ def create_app(test_config=None):
 
     if test_config is not None:
         app.config.update(test_config)
+
+    @app.template_filter("long_date")
+    def long_date(value):
+        day = date.fromisoformat(value)
+        return f"{day.strftime('%A, %B')} {day.day}, {day.year}"
 
     def get_db():
         if "db" not in g:
@@ -95,6 +102,10 @@ def create_app(test_config=None):
             resumable_sessions=resumable_sessions,
             expired_count=expired_count,
             backup_error=backup_error,
+            night_date=today.isoformat(),
+            unfinished_nights=conn.execute(
+                "SELECT id, date FROM night_routines WHERE finished_at IS NULL ORDER BY date DESC",
+            ).fetchall(),
         )
 
     @app.post("/start")
@@ -244,5 +255,7 @@ def create_app(test_config=None):
     register_tracking_routes(app, get_db)
     register_exercise_edit_routes(app, get_db)
     register_activity_routes(app, get_db)
+    register_retinol_routes(app, get_db)
+    register_night_routes(app, get_db)
 
     return app

@@ -15,6 +15,7 @@ const blocks = {
   strength: "Strength",
   cooldown: "Closing stretches",
   stretch: "Flexibility",
+  night: "Night stretching",
 };
 
 let index = items.findIndex(item => item.status === "pending");

@@ -67,6 +67,24 @@
       <a href="{{ url_for('activity_log') }}">Log a walk, run, or bike ride</a>
     </section>
 
+    <section class="card">
+      <h2>Night routine</h2>
+      <p>Skin check, retinol logging, standing-to-floor stretches, and a journal prompt.</p>
+      <form method="post" action="{{ url_for('start_night') }}">
+        <p><label for="night-date">Routine date</label>
+          <input id="night-date" name="date" type="date" value="{{ night_date }}" required></p>
+        <button type="submit">Start or resume night routine</button>
+      </form>
+      {% if unfinished_nights %}
+        <h3>Unfinished nights</h3>
+        <ul>
+          {% for night in unfinished_nights %}
+            <li><a href="{{ url_for('night_routine', routine_id=night['id']) }}">Resume {{ night["date"] | long_date }}</a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+
     {% if expired_count %}
       <p role="status">
         Closed {{ expired_count }} session(s) older than 24 hours.

@@ -172,6 +172,7 @@ textarea {
 
 .exercise-edit-form input:not([type="checkbox"]):not([type="hidden"]),
 .exercise-edit-form select,
+.retinol-log-form input[type="date"],
 .activity-log-form input,
 .activity-log-form select {
   display: block;
@@ -457,6 +458,18 @@ fieldset {
 .badge-walk { background: #166534; }
 .badge-run { background: #9a3412; }
 .badge-bike { background: #155e75; }
+.badge-retinol { background: #9d174d; }
+.badge-skin-issues { background: #92400e; }
+.badge-night-stretch { background: #3730a3; }
+.badge-journal { background: #115e59; }
+
+.skin-area {
+  margin: 12px 0;
+}
+
+.skin-area summary {
+  cursor: pointer;
+}
 
 .history-chart-grid {
   display: grid;

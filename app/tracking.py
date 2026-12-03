@@ -3,6 +3,7 @@ from datetime import date, datetime
 
 from flask import abort, redirect, render_template, request, url_for
 from app.history_metrics import build_dashboard
+from app.retinol import LOCATIONS as RETINOL_LOCATIONS
 
 
 def optional_number(value, label, integer=False):
@@ -451,6 +452,14 @@ def register_tracking_routes(app, get_db):
         ).fetchall()
 
         activities = conn.execute("SELECT * FROM activity_logs").fetchall()
+        retinol_logs = conn.execute("SELECT * FROM retinol_logs").fetchall()
+        nights = conn.execute(
+            """SELECT n.*,
+                 (SELECT COUNT(*) FROM night_stretch_items WHERE routine_id = n.id) AS stretch_total,
+                 (SELECT COUNT(*) FROM night_stretch_items WHERE routine_id = n.id AND status = 'done') AS stretch_done,
+                 (SELECT COUNT(*) FROM night_skin_issues WHERE routine_id = n.id) AS issue_count
+               FROM night_routines AS n"""
+        ).fetchall()
         entries = [
             {**dict(session), "kind": "workout", "recorded_at": session["started_at"]}
             for session in sessions
@@ -458,6 +467,17 @@ def register_tracking_routes(app, get_db):
         entries.extend(
             {**dict(activity), "kind": "activity", "recorded_at": activity["created_at"]}
             for activity in activities
+        )
+        entries.extend(
+            {
+                **dict(log), "kind": "retinol", "recorded_at": log["created_at"],
+                "locations": [label for key, label in RETINOL_LOCATIONS.items() if log[key]],
+            }
+            for log in retinol_logs
+        )
+        entries.extend(
+            {**dict(night), "kind": "night", "recorded_at": night["started_at"]}
+            for night in nights
         )
         entries.sort(
             key=lambda entry: (
@@ -476,7 +496,11 @@ def register_tracking_routes(app, get_db):
             if selected_day is not None and date.fromisoformat(selected_day).isoformat() != selected_day:
                 raise ValueError("Choose a day in YYYY-MM-DD format.")
             exercise_id = int(exercise_text) if exercise_text is not None else None
-            dashboard = build_dashboard(conn, sessions, activities, today, month, exercise_id)
+            dashboard = build_dashboard(
+                conn, sessions, activities, today, month, exercise_id,
+                retinol_logs=retinol_logs,
+                nights=nights,
+            )
         except ValueError as error:
             abort(400, description=f"Invalid history filter: {error}")
         if selected_day:

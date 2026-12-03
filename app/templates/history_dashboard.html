@@ -42,7 +42,7 @@
       <a href="{{ url_for('history', month=dashboard.next_month.isoformat()[:7], exercise_id=dashboard.exercise_id) }}">Next month</a>
     {% endif %}
   </nav>
-  <p class="field-help">Click a day to see its records below. Open and skipped sessions are labelled separately.</p>
+  <p class="field-help">Click a day to see its records below. Night routines have separate Retinol, Skin issues, Night stretching, and Journaling badges for logged activity. Partial night stretching is labelled. Open and skipped sessions are labelled separately. Retinol usage and night routines do not count toward daytime workout or cardio metrics.</p>
   <div class="calendar-scroll">
     <div class="history-calendar">
       {% for weekday in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}

@@ -202,4 +202,4 @@ def test_history_shows_activities_without_workout_sessions(activity_app):
 def test_history_empty_state(activity_app):
     response = activity_app.test_client().get("/history")
     assert response.status_code == 200
-    assert b"No workouts or activities recorded yet." in response.data
+    assert b"No workouts, activities, retinol usage, or night routines recorded yet." in response.data

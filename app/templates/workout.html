@@ -20,6 +20,9 @@
     src="{{ url_for('static', filename='js/workout.js') }}"
     defer
   ></script>
+  {% if night %}
+    <script src="{{ url_for('static', filename='js/night-music.js') }}" defer></script>
+  {% endif %}
 </head>
 
 <body>
@@ -28,7 +31,24 @@
       <a href="{{ url_for('home') }}">Home</a>
       ·
       <a href="{{ url_for('history') }}">History</a>
+      {% if night %} · <a href="{{ return_url }}">Return to night routine</a>{% endif %}
     </nav>
+
+    {% if night %}
+      <section class="card" aria-labelledby="soundtrack-heading">
+        <h2 id="soundtrack-heading">Stretching soundtrack (optional)</h2>
+        <label for="night-soundtrack">Relaxing music</label>
+        <select id="night-soundtrack">
+          <option value="">No music</option>
+          {% for label, link in soundtracks %}<option value="{{ link }}">{{ label }}</option>{% endfor %}
+          <option value="surprise">Surprise me</option>
+        </select>
+        <p><a id="night-music-link" target="_blank" rel="noopener noreferrer" hidden>Open music on YouTube</a></p>
+        <p class="field-help">Opens a separate tab. Internet is required; ads may play.
+          Control volume and stop playback on YouTube. Leaving this routine will not stop the music.</p>
+        <p id="night-music-message" role="status"></p>
+      </section>
+    {% endif %}
 
     <div class="workout-status-bar">
       <p
@@ -134,7 +154,7 @@
         </button>
       </div>
 
-      <section class="exercise-review-panel">
+      <section class="exercise-review-panel" {% if night %}hidden{% endif %}>
         <h2>Exercise notes</h2>
 
         <p class="field-help">
@@ -186,21 +206,21 @@
 
         <p id="finish-counts"></p>
 
-        <p>Your workout has been saved automatically.</p>
+        <p>{{ "Your stretches have been saved. Continue with your night routine." if night else "Your workout has been saved automatically." }}</p>
 
         <div class="workout-controls">
           <a
             class="button-link"
-            href="{{ url_for('home') }}"
+            href="{{ return_url if night else url_for('home') }}"
           >
-            Return to home
+            {{ "Continue night routine" if night else "Return to home" }}
           </a>
 
-          <a
+          {% if not night %}<a
             href="{{ url_for('session_summary', session_id=session['id']) }}"
           >
             View summary
-          </a>
+          </a>{% endif %}
         </div>
       </div>
     </section>
@@ -209,7 +229,7 @@
   <script id="workout-data" type="application/json">
     {{ {
       "items": items,
-      "finish_url": url_for("finish_session", session_id=session["id"])
+      "finish_url": return_url if night else url_for("finish_session", session_id=session["id"])
     } | tojson }}
   </script>
 </body>

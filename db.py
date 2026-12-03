@@ -72,6 +72,73 @@ CREATE TABLE IF NOT EXISTS activity_logs (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS retinol_logs (
+  id INTEGER PRIMARY KEY,
+  date TEXT NOT NULL,
+  face INTEGER NOT NULL CHECK (face IN (0, 1)),
+  neck INTEGER NOT NULL CHECK (neck IN (0, 1)),
+  body INTEGER NOT NULL CHECK (body IN (0, 1)),
+  created_at TEXT NOT NULL,
+  CHECK (face + neck + body > 0)
+);
+
+CREATE TABLE IF NOT EXISTS night_routines (
+  id INTEGER PRIMARY KEY,
+  date TEXT NOT NULL UNIQUE,
+  started_at TEXT NOT NULL,
+  skin_status TEXT NOT NULL DEFAULT 'pending' CHECK (skin_status IN ('pending','done','skipped')),
+  retinol_status TEXT NOT NULL DEFAULT 'pending' CHECK (retinol_status IN ('pending','done','skipped')),
+  retinol_log_id INTEGER REFERENCES retinol_logs(id),
+  stretch_status TEXT NOT NULL DEFAULT 'pending' CHECK (stretch_status IN ('pending','done','skipped')),
+  journal_status TEXT NOT NULL DEFAULT 'pending' CHECK (journal_status IN ('pending','done','skipped')),
+  prompt_id TEXT REFERENCES night_prompts(id),
+  prompt_cycle INTEGER,
+  finished_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS night_skin_issues (
+  routine_id INTEGER NOT NULL REFERENCES night_routines(id),
+  area TEXT NOT NULL,
+  symptoms TEXT NOT NULL,
+  severity TEXT NOT NULL CHECK (severity IN ('mild','moderate','severe')),
+  note TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (routine_id, area)
+);
+
+CREATE TABLE IF NOT EXISTS night_stretch_items (
+  id INTEGER PRIMARY KEY,
+  routine_id INTEGER NOT NULL REFERENCES night_routines(id),
+  exercise_id INTEGER NOT NULL REFERENCES exercises(id),
+  position INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','done','skipped')),
+  completed_at TEXT,
+  UNIQUE (routine_id, exercise_id)
+);
+
+CREATE TABLE IF NOT EXISTS night_prompts (
+  id TEXT PRIMARY KEY,
+  text TEXT NOT NULL UNIQUE,
+  active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1))
+);
+
+CREATE TABLE IF NOT EXISTS night_prompt_state (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  cycle INTEGER NOT NULL DEFAULT 1
+);
+INSERT OR IGNORE INTO night_prompt_state (id) VALUES (1);
+
+CREATE TABLE IF NOT EXISTS night_prompt_uses (
+  cycle INTEGER NOT NULL,
+  prompt_id TEXT NOT NULL REFERENCES night_prompts(id),
+  routine_id INTEGER NOT NULL UNIQUE REFERENCES night_routines(id),
+  PRIMARY KEY (cycle, prompt_id)
+);
+
+CREATE TABLE IF NOT EXISTS night_prompt_replacements (
+  routine_id INTEGER PRIMARY KEY REFERENCES night_routines(id),
+  prompt_id TEXT NOT NULL REFERENCES night_prompts(id)
+);
+
 """
 
 

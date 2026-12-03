@@ -42,6 +42,31 @@ def test_backup_restores_all_tables_from_live_wal_database(tmp_path):
                    (activity_type, date, duration_minutes, distance_miles, created_at)
                VALUES ('walk', '2026-11-20', 30.5, 1.25, '2026-11-20T11:00:00')"""
         )
+        source.execute(
+            """INSERT INTO retinol_logs (date, face, neck, body, created_at)
+               VALUES ('2026-11-20', 1, 1, 0, '2026-11-20T21:00:00')"""
+        )
+        source.execute("INSERT INTO night_prompts (id, text) VALUES ('test-prompt', 'Test reflection')")
+        source.execute(
+            """INSERT INTO night_routines
+                 (id, date, started_at, retinol_log_id, prompt_id, prompt_cycle, journal_status)
+               VALUES (1, '2026-11-20', '2026-11-20T20:00:00', 1, 'test-prompt', 1, 'done')"""
+        )
+        source.execute(
+            """INSERT INTO night_skin_issues (routine_id, area, symptoms, severity, note)
+               VALUES (1, 'Forehead', '["Dryness"]', 'mild', 'Test observation')"""
+        )
+        source.execute(
+            """INSERT INTO night_stretch_items (routine_id, exercise_id, position, status)
+               VALUES (1, 1, 1, 'done')"""
+        )
+        source.execute(
+            "INSERT INTO night_prompt_uses (cycle, prompt_id, routine_id) VALUES (1, 'test-prompt', 1)"
+        )
+        source.execute("INSERT INTO night_prompts (id, text) VALUES ('declined-prompt', 'Test alternative')")
+        source.execute(
+            "INSERT INTO night_prompt_replacements (routine_id, prompt_id) VALUES (1, 'declined-prompt')"
+        )
         source.commit()
         expected = list(source.iterdump())
         source.execute("UPDATE strength_sets SET weight = 99")

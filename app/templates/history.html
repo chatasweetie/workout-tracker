@@ -15,10 +15,11 @@
     <nav>
       <a href="{{ url_for('home') }}">Home</a>
       · <a href="{{ url_for('activity_log') }}">Log a walk, run, or bike ride</a>
+      · <a href="{{ url_for('retinol_log') }}">Log retinol usage</a>
     </nav>
 
     <h1>Workout and activity history</h1>
-    <p>Workout sessions, walks, runs, and bike rides, newest date first.</p>
+    <p>Workouts, cardio, retinol usage, and night routines, newest date first.</p>
 
     {% include "history_dashboard.html" %}
 
@@ -32,6 +33,23 @@
         {% if entry["kind"] == "activity" %}
           <h2>{{ entry["date"] }} · {{ entry["activity_type"] | capitalize }}</h2>
           <p>{{ entry["duration_minutes"] }} minutes · {{ entry["distance_miles"] }} miles</p>
+        {% elif entry["kind"] == "night" %}
+          <h2>{{ entry["date"] | long_date }} · Night routine</h2>
+          <p>{{ "Finished" if entry["finished_at"] else "In progress" }}</p>
+          <p>Night stretches: {{ entry["stretch_done"] }}/{{ entry["stretch_total"] }} completed
+            {% if entry["stretch_total"] and entry["stretch_done"] == entry["stretch_total"] %}— Complete
+            {% elif entry["stretch_done"] %}— Partial
+            {% else %}— {{ entry["stretch_status"] }}{% endif %}</p>
+          <p>Skin check:
+            {% if entry["skin_status"] == "done" %}
+              {{ entry["issue_count"] }} area(s) with issues logged
+            {% else %}{{ entry["skin_status"] }}{% endif %}
+          </p>
+          <p>Journaling: {{ entry["journal_status"] }}</p>
+          <a href="{{ url_for('night_routine', routine_id=entry['id']) }}">View or resume night routine</a>
+        {% elif entry["kind"] == "retinol" %}
+          <h2>{{ entry["date"] }} · Retinol</h2>
+          <p>{{ entry["locations"] | join(", ") }}</p>
         {% else %}
           <h2>{{ entry["date"] }} · {{ entry["day_type"] }}</h2>
 
@@ -55,7 +73,7 @@
         {% endif %}
       </article>
     {% else %}
-      <p>{% if selected_day %}No records on this day.{% else %}No workouts or activities recorded yet.{% endif %}</p>
+      <p>{% if selected_day %}No records on this day.{% else %}No workouts, activities, retinol usage, or night routines recorded yet.{% endif %}</p>
     {% endfor %}
     </section>
   </main>

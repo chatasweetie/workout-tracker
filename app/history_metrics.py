@@ -24,7 +24,7 @@ def adjacent_month(month, offset):
     return date(year, index + 1, 1) if 1 <= year <= 9999 else None
 
 
-def build_dashboard(conn, sessions, activities, today, month, exercise_id=None):
+def build_dashboard(conn, sessions, activities, today, month, exercise_id=None, *, retinol_logs=(), nights=()):
     week_start = today - timedelta(days=today.weekday())
     active_dates = {
         session["date"] for session in sessions if (session["done_count"] or 0) > 0
@@ -75,6 +75,19 @@ def build_dashboard(conn, sessions, activities, today, month, exercise_id=None):
         badges[session["date"]][(session["day_type"], label)] += 1
     for activity in activities:
         badges[activity["date"]][(activity["activity_type"], activity["activity_type"].capitalize())] += 1
+    for log in retinol_logs:
+        badges[log["date"]][("retinol", "Retinol")] += 1
+    for night in nights:
+        if night["skin_status"] == "done" and night["issue_count"]:
+            badges[night["date"]][("skin-issues", "Skin issues")] += 1
+        if night["stretch_done"]:
+            label = "Night stretching"
+            if night["stretch_done"] < night["stretch_total"]:
+                label += " (partial)"
+            badges[night["date"]][("night-stretch", label)] += 1
+        if night["journal_status"] == "done":
+            badges[night["date"]][("journal", "Journaling")] += 1
+    night_dates = {night["date"] for night in nights}
     calendar_weeks = []
     for week in calendar.Calendar(firstweekday=0).monthdayscalendar(month.year, month.month):
         days = []
@@ -92,7 +105,7 @@ def build_dashboard(conn, sessions, activities, today, month, exercise_id=None):
                 "badges": day_badges,
                 "description": day.strftime("%B %d, %Y") + ": " + (
                     ", ".join(f'{badge["label"]} ({badge["count"]})' for badge in day_badges)
-                    or "No records"
+                    or ("Night routine recorded" if day.isoformat() in night_dates else "No records")
                 ),
             })
         calendar_weeks.append(days)

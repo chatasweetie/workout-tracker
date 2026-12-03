@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Night Routine | Workout Tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <script src="{{ url_for('static', filename='js/night-forms.js') }}" defer></script>
+</head>
+<body>
+  <main class="container">
+    <nav><a href="{{ url_for('home') }}">Home</a> · <a href="{{ url_for('history') }}">History</a></nav>
+    <h1>Night routine: {{ routine["date"] | long_date }}</h1>
+    <p>Every step is optional. Save each step before leaving; return here to resume.
+       This night keeps its date after midnight. Nothing you write for journaling is collected.</p>
+    <p role="status">{{ "Routine finished" if routine["finished_at"] else "Routine in progress" }}</p>
+    <nav class="workout-controls">
+      <a href="#skin">Skin check</a><a href="#retinol">Retinol</a>
+      <a href="#stretch">Stretching</a><a href="#journal">Journal prompt</a>
+    </nav>
+
+    <section id="skin" class="card">
+      <h2>1. Skin check</h2>
+      <p>Status: {{ routine["skin_status"] }}</p>
+      <p>Record current observations, not a diagnosis or proof that retinol caused them.</p>
+      <form method="post" action="{{ url_for('save_night_step', routine_id=routine['id'], step='skin') }}">
+        <p><label><input type="radio" name="skin_mode" value="none"
+          {% if routine["skin_status"] == "done" and not issues %}checked{% endif %}> No issues</label></p>
+        <p><label><input type="radio" name="skin_mode" value="issues"
+          {% if issues %}checked{% endif %}> Record issues by area</label></p>
+        <p class="field-help">Open each affected area, select symptoms and severity, and optionally add a note.
+          Choosing No issues clears previously saved issues for this night.</p>
+        {% for area in areas %}
+          {% set index = loop.index0 %}
+          {% set issue = issues.get(area) %}
+          <details class="skin-area" {% if issue %}open{% endif %}>
+            <summary>{{ area }}{% if issue %} — {{ issue["severity"] }}{% endif %}</summary>
+            <fieldset>
+              <legend>{{ area }} symptoms</legend>
+              {% for symptom in symptoms %}
+                <p><label><input type="checkbox" name="symptoms_{{ index }}" value="{{ symptom }}"
+                  {% if issue and symptom in issue["symptoms"] %}checked{% endif %}> {{ symptom }}</label></p>
+              {% endfor %}
+              <p><label for="severity_{{ index }}">Severity</label>
+                <select id="severity_{{ index }}" name="severity_{{ index }}">
+                  <option value="">Choose severity</option>
+                  {% for severity in severities %}
+                    <option value="{{ severity }}"{% if issue and severity == issue["severity"] %} selected{% endif %}>{{ severity | capitalize }}</option>
+                  {% endfor %}
+                </select>
+              </p>
+              <label for="note_{{ index }}">Optional {{ area }} note</label>
+              <textarea id="note_{{ index }}" name="note_{{ index }}" maxlength="5000" rows="2">{{ issue["note"] if issue else "" }}</textarea>
+            </fieldset>
+          </details>
+        {% endfor %}
+        <div class="workout-controls">
+          <button type="submit">Save skin check &amp; continue</button>
+          <button type="submit" name="action" value="skip" formnovalidate>Skip skin check</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="retinol" class="card">
+      <h2>2. Retinol usage</h2>
+      <p>Status: {{ routine["retinol_status"] }}</p>
+      <form method="post" action="{{ url_for('save_night_step', routine_id=routine['id'], step='retinol') }}">
+        <p><label><input type="radio" name="usage" value="used"{% if usage %} checked{% endif %}> Used tonight</label></p>
+        <p><label><input type="radio" name="usage" value="not_used"
+          {% if routine["retinol_status"] == "done" and not usage %}checked{% endif %}> Not used tonight</label></p>
+        <fieldset>
+          <legend>Application locations, if used</legend>
+          {% for key, label in [("face", "Face"), ("neck", "Neck"), ("body", "Body")] %}
+            <p><label><input type="checkbox" name="locations" value="{{ key }}"
+              {% if usage and usage[key] %}checked{% endif %}> {{ label }}</label></p>
+          {% endfor %}
+        </fieldset>
+        <p class="field-help">Saving updates this night's usage rather than adding duplicates.
+          Not used removes a usage entry previously saved through this routine only.</p>
+        <div class="workout-controls">
+          <button type="submit">Save usage &amp; continue</button>
+          <button type="submit" name="action" value="skip" formnovalidate>Skip retinol logging</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="stretch" class="card">
+      <h2>3. Night stretching</h2>
+      <p>Status: {{ routine["stretch_status"] }}</p>
+      <p>One active non-Balance stretch per body-focus area, standing first and floor last.
+         Coverage takes priority over the approximate 10-minute target. Follow the saved dose;
+         timers appear only when configured.</p>
+      {% if stretches %}
+        <p>{{ done_count }} of {{ stretches | length }} exercises completed.
+          {% if done_count == stretches | length %}Complete.
+          {% elif done_count %}Partial.
+          {% else %}No completed stretches yet.{% endif %}</p>
+        <p>Configured holds: {{ (timed_seconds / 60) | round(1) }} minutes, excluding buffers.
+           {{ untimed_count }} exercise(s) need manual timing or following their dose.</p>
+        <ul>
+          {% for item in stretches %}
+            <li>{{ item["focus"] }}: {{ item["name"] }} — {{ item["status"] }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      <form method="post" action="{{ url_for('save_night_step', routine_id=routine['id'], step='stretch') }}">
+        <div class="workout-controls">
+          {% if not stretches or done_count < stretches | length %}
+            <button type="submit">{{ "Resume stretches" if stretches else "Start stretches" }}</button>
+          {% endif %}
+          {% if routine["stretch_status"] != "done" %}
+            <button type="submit" name="action" value="skip">Skip remaining stretches</button>
+          {% endif %}
+          <a href="#journal">Continue to journal prompt</a>
+        </div>
+      </form>
+    </section>
+
+    <section id="journal" class="card">
+      <h2>4. Journal prompt</h2>
+      <p>Status: {{ routine["journal_status"] }}</p>
+      <p>Reflect privately or write elsewhere. The app stores only the prompt and completion,
+        never a written response. A prompt counts as used only when you mark this step complete.</p>
+      {% if prompt %}<blockquote class="preserve-lines">{{ prompt["text"] }}</blockquote>{% endif %}
+      {% if routine["journal_status"] != "done" %}
+        <form method="post" action="{{ url_for('save_night_step', routine_id=routine['id'], step='journal') }}">
+          <div class="workout-controls">
+            {% if exhausted %}
+              <p>All prompts in this cycle have been completed.</p>
+              <button type="submit" name="action" value="reset">Start a new shuffled cycle</button>
+            {% else %}
+              {% if not prompt_valid %}
+                {% if prompt %}<p>This prompt is no longer available. Request an available prompt to continue.</p>{% endif %}
+                <button type="submit" name="action" value="show">Show a prompt</button>
+              {% else %}
+                {% if can_replace %}
+                  <button type="submit" name="action" value="replace">Choose another prompt (once tonight)</button>
+                {% elif replacement_used %}
+                  <p>Your one replacement prompt has been used for this night.</p>
+                {% else %}
+                  <p>No other unused prompt is available right now.</p>
+                {% endif %}
+                <button type="submit" name="action" value="complete">Mark journaling complete</button>
+              {% endif %}
+            {% endif %}
+            <button type="submit" name="action" value="skip">Skip journaling</button>
+          </div>
+        </form>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
