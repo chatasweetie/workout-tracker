@@ -12,9 +12,9 @@
 
 <body>
   <main class="container">
-    <nav>
-      <a href="{{ url_for('home') }}">Home</a>
-      · <a href="{{ url_for('activity_log') }}">Log a walk, run, or bike ride</a>
+    {% include "navbar.html" %}
+    <nav aria-label="Activity logging">
+      <a href="{{ url_for('activity_log') }}">Log a walk, run, or bike ride</a>
       · <a href="{{ url_for('retinol_log') }}">Log retinol usage</a>
     </nav>
 
@@ -51,7 +51,7 @@
           <h2>{{ entry["date"] }} · Retinol</h2>
           <p>{{ entry["locations"] | join(", ") }}</p>
         {% else %}
-          <h2>{{ entry["date"] }} · {{ entry["day_type"] }}</h2>
+          <h2>{{ entry["date"] }} · {{ "PT" if entry["day_type"] == "pt" else entry["day_type"] }}</h2>
 
           <p>
             {{ "Finished" if entry["finished_at"] else "Unfinished" }}

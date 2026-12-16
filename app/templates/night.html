@@ -9,7 +9,7 @@
 </head>
 <body>
   <main class="container">
-    <nav><a href="{{ url_for('home') }}">Home</a> · <a href="{{ url_for('history') }}">History</a></nav>
+    {% include "navbar.html" %}
     <h1>Night routine: {{ routine["date"] | long_date }}</h1>
     <p>Every step is optional. Save each step before leaving; return here to resume.
        This night keeps its date after midnight. Nothing you write for journaling is collected.</p>

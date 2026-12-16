@@ -43,6 +43,34 @@ a {
   color: #93c5fd;
 }
 
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.site-nav a {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #1f2937;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.site-nav a:hover,
+.site-nav a[aria-current="page"] {
+  background: #334155;
+  color: #f9fafb;
+}
+
+.site-nav a:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
 h4 {
   margin-top: 0;
   margin-bottom: 12px;
@@ -455,6 +483,7 @@ fieldset {
 
 .badge-full { background: #1e40af; }
 .badge-flex { background: #6b21a8; }
+.badge-pt { background: #0e7490; }
 .badge-walk { background: #166534; }
 .badge-run { background: #9a3412; }
 .badge-bike { background: #155e75; }

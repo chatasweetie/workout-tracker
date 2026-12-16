@@ -26,6 +26,11 @@ It runs on a laptop in a browser. The browser or laptop display can be mirrored 
 - Explore a calendar, weekly totals and trends, body-area coverage, and strength progress.
 - Resume unfinished sessions.
 
+Pages outside the exercise players have compact **Home** and **Workout History**
+buttons without a surrounding box. The current destination is highlighted, and
+page-specific tools remain available below them. Regular workout, PT, and night
+stretching players omit this navigation to keep the exercise flow uncluttered.
+
 No accounts, cloud hosting, AI services, or frontend build tools are required.
 
 ## Requirements
@@ -333,6 +338,48 @@ exercise rotation or completion counts. They are stored in the same SQLite
 database and included in its backups. No CSV import or export is needed.
 This version supports adding and viewing activities, not editing or deleting them.
 
+## Physical Therapy (PT)
+
+Choose **Start PT** on the homepage for the fixed nine-exercise program.
+Starting again resumes today's unfinished PT session; after finishing, the button
+can start another session. Older sessions can be resumed or viewed from History.
+
+The order groups standing work first, then table work, then floor work:
+
+1. Standing calf stretch on wall -- 1 set, 2 reps, 30-second hold; daily.
+2. Single leg heel raise -- 2-3 sets, 10 reps; 3-4 times/week.
+3. Single leg stance on foam pad -- 1 set, 2 reps, 30-second hold; daily.
+4. Dumbbell squat -- 2 sets, 10 reps, 10 lb as prescribed; 3-4 times/week.
+5. Hip flexors stretch (Kendall) -- 1 set, 3 reps, 30-second hold; daily.
+6. Double knee to chest -- 1 set, 2 reps, 30-second hold; daily.
+7. Partial crunches -- 2 sets, 10 reps, 1-second hold; 3-4 times/week.
+8. Hip abduction -- 2 sets, 10 reps, 2-second hold, both sides; 3-4 times/week.
+9. Bridge with mini band -- 2 sets, 10 reps, 3-second hold, blue band; 3-4 times/week.
+
+All nine are always included; frequency is displayed, not used to schedule or
+automatically omit exercises. Follow the prescribed schedule and use **Skip**
+where appropriate. No video links were supplied for the new variations.
+The existing player supports saving, skipping, resuming, and actual strength-set
+logging without prefilling results. Timed stretches/balance repeat the prescribed
+holds, including both sides for unilateral exercises, with the usual 2-second
+buffer. Short holds within strength repetitions are shown in the dose.
+
+Known catalog equivalents are reused without changing their general instructions
+or doses. Missing variations are added automatically on first PT start and marked
+PT-only, so they do not enter random full, flex, or night-routine selection.
+CSV reimports do not deactivate PT-only additions. The `pt_exercises` table keeps
+these mappings stable across app-based renames. Each PT session saves its own
+instructions, dose, equipment, and timer settings in `pt_prescriptions`, so later
+catalog changes do not rewrite them. Inactive or reclassified program exercises
+produce an explicit error when starting PT instead of being silently replaced.
+
+PT uses ordinary session completion, strength logging, summaries, and 24-hour
+expiration. History shows a separate **PT** badge (including open/skipped status).
+Completed PT exercises count toward active days, body-area coverage, and strength
+progress; finished PT sessions with at least one completed exercise count toward
+completed workout totals. PT data is included in SQLite backups. Existing databases
+are upgraded at startup while preserving session IDs and linked records.
+
 ## Night Routine
 
 On the homepage, choose a routine date and **Start or resume night routine**.
@@ -618,7 +665,7 @@ All five views appear above the detailed History list, without external chart
 services or JavaScript chart dependencies:
 
 - **Monthly calendar:** previous/current/next month navigation and labelled badges
-  for full, flexibility, walk, run, bike, retinol, skin issues, night stretching,
+  for full, flexibility, PT, walk, run, bike, retinol, skin issues, night stretching,
   and journaling records. Open and skip-only sessions
   are identified. Click a day to filter the detailed list; Show all records clears
   that filter.
@@ -698,10 +745,12 @@ The application uses these tables:
 
 | Table | Purpose |
 | --- | --- |
-| `exercises` | Imported exercise catalog |
-| `sessions` | Workout session records |
+| `exercises` | Shared exercise catalog, including PT-only additions |
+| `sessions` | Full, flexibility, and PT workout session records |
 | `session_items` | Planned sequence and saved exercise outcomes |
 | `strength_sets` | Actual strength performance |
+| `pt_exercises` | Stable mappings from PT program entries to catalog exercises |
+| `pt_prescriptions` | Per-occurrence PT instructions, dose, equipment, and timer settings |
 | `exercise_review_notes` | Exercise corrections and review status |
 | `activity_logs` | Walk, run, and bike dates, minutes, and miles |
 | `retinol_logs` | Usage dates and Face/Neck/Body application flags |
@@ -783,7 +832,7 @@ Run tests from the repository root:
 python -m pytest
 ```
 
-Automated tests cover exercise selection, activity and retinol logging, night routines, backup/restore,
+Automated tests cover exercise selection, PT sessions and schema upgrades, activity and retinol logging, night routines, backup/restore,
 exercise editing/CSV synchronization, history visualizations, previous strength
 performance, the macOS launcher, and workout lifecycle behavior.
 
@@ -837,6 +886,33 @@ captured on the next day's visit, or by a manual backup.
 
 ### Manual backups
 
+#### Download for Google Drive
+
+On the homepage, choose **Download database backup**. Each click creates a fresh,
+uniquely named `workout-*.db` snapshot using SQLite's backup API and checks its
+integrity before downloading it. This includes the latest committed data even
+if today's automatic backup already exists. A matching copy stays in the
+configured local backups folder, and older backups are not overwritten.
+Download responses are marked private and non-cacheable.
+
+Upload the downloaded file to Google Drive manually (for example, **New > File
+upload** on the Drive website). The app does not connect to your Google account
+or upload anything. The database contains sensitive personal records and is not
+encrypted by this app; keep both the file and its Drive sharing permissions
+private.
+
+The download includes every database table: the exercise catalog, workout/PT
+history, performance, activity and retinol logs, night routines, saved skin
+observations, imported prompts and their usage, and exercise reviews. It does
+not include source CSVs, local image files, or the original prompt text file.
+Keep separate copies of those files if needed.
+
+To restore, download the `.db` file from Drive to your computer and follow
+**Restore a backup** below, using that downloaded file as the source.
+If export fails, the app reports an error instead of downloading an older backup.
+
+#### Command line
+
 From the repository root with the virtual environment activated:
 
 ```bash
@@ -868,7 +944,8 @@ Keep a copy outside the laptop for protection against disk loss.
 
 ### Restore a backup
 
-1. Stop the Flask server with `Ctrl+C` and close any other database connections.
+1. Quit the Workout Tracker desktop app, or stop a manually started Flask server
+   with `Ctrl+C`, and close any other database connections.
 2. Run `python backup.py` to preserve the current database before replacing it.
 3. If `data/workout.db-wal` or `data/workout.db-shm` still exist after shutdown,
    checkpoint them using macOS's SQLite command:

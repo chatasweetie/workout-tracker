@@ -14,9 +14,7 @@
 
   <body>
     <main class="container">
-      <nav>
-        <a href="{{ url_for('home') }}">Home</a>
-      </nav>
+      {% include "navbar.html" %}
 
       <h1>Exercise Library</h1>
       <p>{{ exercises | length }} active exercises</p>

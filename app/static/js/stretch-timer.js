@@ -53,7 +53,9 @@ window.StretchTimer = class StretchTimer {
 
     this.panel.hidden = !this.enabled;
     this.duration = this.enabled ? seconds * 1000 : 0;
-    this.totalRounds = Number(item.per_side) === 1 ? 2 : 1;
+    this.sides = Number(item.per_side) === 1 ? 2 : 1;
+    this.repetitions = item.timer_reps || 1;
+    this.totalRounds = this.sides * this.repetitions;
 
     this.reset();
   }
@@ -169,8 +171,10 @@ window.StretchTimer = class StretchTimer {
 
     this.display.textContent = `${minutesPart}:${secondsPart}`;
 
-    this.roundLabel.textContent =
-      this.totalRounds === 2
+    this.roundLabel.textContent = this.repetitions > 1
+      ? `Repetition ${Math.ceil(this.round / this.sides)} of ${this.repetitions}` +
+        (this.sides === 2 ? ` · Side ${(this.round - 1) % 2 + 1} of 2` : "")
+      : this.totalRounds === 2
         ? `Side ${this.round} of 2`
         : "One timed hold";
 
@@ -188,7 +192,9 @@ window.StretchTimer = class StretchTimer {
       if (this.phase === "buffer") {
         message = this.round === 1
           ? "Get ready — hold starts after this countdown."
-          : "Switch sides — the next hold starts automatically.";
+          : this.sides === 2 && this.round % 2 === 0
+            ? "Switch sides — the next hold starts automatically."
+            : "Next repetition — the next hold starts automatically.";
       } else {
         message = "Hold — timer running.";
       }

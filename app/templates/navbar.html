@@ -1,0 +1,4 @@
+<nav class="site-nav" aria-label="Main navigation">
+  <a href="{{ url_for('home') }}"{% if request.endpoint == "home" %} aria-current="page"{% endif %}>Home</a>
+  <a href="{{ url_for('history') }}"{% if request.endpoint == "history" %} aria-current="page"{% endif %}>Workout History</a>
+</nav>

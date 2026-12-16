@@ -16,6 +16,7 @@ const blocks = {
   cooldown: "Closing stretches",
   stretch: "Flexibility",
   night: "Night stretching",
+  pt: "Physical therapy (PT)",
 };
 
 let index = items.findIndex(item => item.status === "pending");

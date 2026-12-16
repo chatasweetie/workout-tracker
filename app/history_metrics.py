@@ -67,7 +67,7 @@ def build_dashboard(conn, sessions, activities, today, month, exercise_id=None, 
 
     badges = defaultdict(Counter)
     for session in sessions:
-        label = "Full" if session["day_type"] == "full" else "Flex"
+        label = {"full": "Full", "flex": "Flex", "pt": "PT"}[session["day_type"]]
         if not session["finished_at"]:
             label += " (open)"
         elif not (session["done_count"] or 0):

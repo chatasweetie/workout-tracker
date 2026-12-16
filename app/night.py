@@ -86,7 +86,7 @@ def generate_stretches(conn, routine_id):
                   MAX(CASE WHEN ni.status = 'done' THEN ni.completed_at END) AS last_done
            FROM exercises AS e
            LEFT JOIN night_stretch_items AS ni ON ni.exercise_id = e.id
-           WHERE e.active = 1 AND e.type = 'stretch' AND e.focus != ?
+           WHERE e.active = 1 AND e.pt_only = 0 AND e.type = 'stretch' AND e.focus != ?
            GROUP BY e.id""",
         (BALANCE_AREA,),
     ).fetchall()

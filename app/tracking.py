@@ -1,3 +1,4 @@
+import json
 import math
 from datetime import date, datetime
 
@@ -113,9 +114,11 @@ def register_tracking_routes(app, get_db):
                 e.on_floor,
                 e.type,
                 e.seconds,
-                e.per_side
+                e.per_side,
+                p.prescription
             FROM session_items AS si
             JOIN exercises AS e ON e.id = si.exercise_id
+            LEFT JOIN pt_prescriptions AS p ON p.session_item_id = si.id
             WHERE si.session_id = ?
             ORDER BY si.position
             """,
@@ -126,6 +129,9 @@ def register_tracking_routes(app, get_db):
 
         for row in rows:
             item = dict(row)
+            prescription = item.pop("prescription")
+            if prescription is not None:
+                item.update(json.loads(prescription))
             item["review_url"] = url_for(
                 "create_exercise_review",
                 item_id=item["item_id"],

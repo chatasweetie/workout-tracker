@@ -8,10 +8,7 @@
 </head>
 <body>
   <main class="container">
-    <nav>
-      <a href="{{ url_for('home') }}">Home</a>
-      · <a href="{{ url_for('history') }}">Workout and activity history</a>
-    </nav>
+    {% include "navbar.html" %}
     <h1>Retinol usage</h1>
     <p>Record the date and where you applied it.</p>
 

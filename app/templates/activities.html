@@ -8,10 +8,7 @@
 </head>
 <body>
   <main class="container">
-    <nav>
-      <a href="{{ url_for('home') }}">Home</a>
-      · <a href="{{ url_for('history') }}">Workout and activity history</a>
-    </nav>
+    {% include "navbar.html" %}
     <h1>Walk / Run / Bike</h1>
     <p>Record an activity's date, duration in minutes, and distance in miles.</p>
 

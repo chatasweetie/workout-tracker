@@ -171,12 +171,20 @@ def save_exercises(conn, ex_type, exercises):
         for row in conn.execute("SELECT name, active FROM exercises WHERE type = ?", (ex_type,))
     }
     new = sum(1 for e in exercises if e["name"] not in existing)
+    pt_names = {
+        row["name"] for row in conn.execute(
+            "SELECT name FROM exercises WHERE type = ? AND pt_only = 1", (ex_type,)
+        )
+    }
 
     with conn:  # one transaction: all of it happens, or none of it
         for e in exercises:
             conn.execute(UPSERT, {**e, "type": ex_type})
         names_in_file = {e["name"] for e in exercises}
-        gone = [n for n, active in existing.items() if active and n not in names_in_file]
+        gone = [
+            n for n, active in existing.items()
+            if active and n not in names_in_file and n not in pt_names
+        ]
         for name in gone:
             conn.execute(
                 "UPDATE exercises SET active = 0 WHERE type = ? AND name = ?", (ex_type, name)

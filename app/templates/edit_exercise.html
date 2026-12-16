@@ -9,7 +9,8 @@
 </head>
 <body>
   <main class="container">
-    <nav>
+    {% include "navbar.html" %}
+    <nav aria-label="Exercise tools">
       <a href="{{ url_for('exercises') }}">Exercise library</a>
       · <a href="{{ url_for('exercise_reviews') }}">Exercise reviews</a>
     </nav>

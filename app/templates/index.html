@@ -14,6 +14,7 @@
 
 <body>
   <main class="container">
+    {% include "navbar.html" %}
     <h1>Workout Tracker</h1>
     <p class="home-date">{{ today }}</p>
 
@@ -60,6 +61,17 @@
 
     <p>Full day: 10 stretches → 10 strength → 10 different stretches.</p>
     <p>Flexibility: 20 stretches, including 3 Balance.</p>
+
+    <section class="card">
+      <h2>Physical therapy (PT)</h2>
+      <p>Your nine prescribed exercises, standing first, then table and floor work.
+        Each exercise shows its prescribed frequency.</p>
+      <form method="post" action="{{ url_for('start_pt') }}">
+        <button type="submit">Start PT</button>
+      </form>
+      <p class="field-help">Resumes today's unfinished PT session.
+        Previous sessions are available in History.</p>
+    </section>
 
     <section class="card">
       <h2>Walk / Run / Bike</h2>
@@ -109,11 +121,21 @@
       </section>
     {% endif %}
 
-    <nav class="home-links">
+    <section class="card">
+      <h2>Database backup</h2>
+      <p>Download a fresh copy of all saved database records, then upload the
+        <code>.db</code> file to Google Drive for an off-device backup.</p>
+      <form method="post" action="{{ url_for('download_backup') }}">
+        <button type="submit">Download database backup</button>
+      </form>
+      <p class="field-help">Contains sensitive personal data and is not encrypted.
+        Keep the file private. Nothing is uploaded automatically.
+        Source CSV files, local images, and the original prompt file are not included.</p>
+    </section>
+
+    <nav class="home-links" aria-label="Exercise tools">
       <a href="{{ url_for('exercises') }}">Exercise library</a>
       ·
-      <a href="{{ url_for('history') }}">Workout history</a>
-
       <a href="{{ url_for('exercise_reviews') }}">Exercise reviews</a>
     </nav>
   </main>

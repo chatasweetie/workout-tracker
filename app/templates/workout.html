@@ -27,12 +27,7 @@
 
 <body>
   <main class="player">
-    <nav>
-      <a href="{{ url_for('home') }}">Home</a>
-      ·
-      <a href="{{ url_for('history') }}">History</a>
-      {% if night %} · <a href="{{ return_url }}">Return to night routine</a>{% endif %}
-    </nav>
+    {% if night %}<p><a href="{{ return_url }}">Return to night routine</a></p>{% endif %}
 
     {% if night %}
       <section class="card" aria-labelledby="soundtrack-heading">
@@ -94,7 +89,7 @@
           <p id="exercise-dose" class="preserve-lines dose"></p>
 
           <section id="stretch-timer" class="timer-panel" hidden>
-            <h2>Stretch timer</h2>
+            <h2>{{ "Hold timer" if session["day_type"] == "pt" else "Stretch timer" }}</h2>
 
             <p id="timer-round"></p>
 

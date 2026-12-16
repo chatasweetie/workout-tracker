@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
+import app as app_module
 import backup
 from app import create_app
 from db import get_connection, init_db
@@ -67,6 +68,11 @@ def test_backup_restores_all_tables_from_live_wal_database(tmp_path):
         source.execute(
             "INSERT INTO night_prompt_replacements (routine_id, prompt_id) VALUES (1, 'declined-prompt')"
         )
+        source.execute("INSERT INTO pt_exercises (program_key, exercise_id) VALUES ('test-pt', 1)")
+        source.execute(
+            """INSERT INTO pt_prescriptions (session_item_id, prescription)
+               VALUES (1, '{"name":"Test PT","dose":"2 sets; 10 reps"}')"""
+        )
         source.commit()
         expected = list(source.iterdump())
         source.execute("UPDATE strength_sets SET weight = 99")
@@ -81,6 +87,21 @@ def test_backup_restores_all_tables_from_live_wal_database(tmp_path):
                 assert restored.execute("PRAGMA foreign_key_check").fetchall() == []
         assert source.execute("SELECT weight FROM strength_sets").fetchone()[0] == 99
         source.rollback()
+
+    app = create_app({
+        "TESTING": True, "DATABASE": source_path, "BACKUP_DIR": tmp_path / "backups",
+    })
+    with app.test_client().post("/backups/download") as response:
+        assert response.status_code == 200
+        assert response.mimetype == "application/vnd.sqlite3"
+        assert response.headers["Content-Disposition"].startswith("attachment; filename=workout-")
+        assert response.headers["Cache-Control"] == "private, no-store"
+        downloaded = tmp_path / "downloaded.db"
+        downloaded.write_bytes(response.data)
+    with closing(sqlite3.connect(downloaded)) as snapshot:
+        assert list(snapshot.iterdump()) == expected
+        assert snapshot.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        assert snapshot.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
 def test_repeated_backups_preserve_previous_snapshot(tmp_path):
@@ -256,3 +277,58 @@ def test_manual_snapshot_satisfies_daily_backup(app_config):
     )
     assert app.test_client().get("/").status_code == 200
     assert list(app_config["BACKUP_DIR"].glob("*.db")) == [path]
+
+
+def test_download_creates_fresh_snapshots_without_overwriting_older_backups(app_config, tmp_path):
+    app = create_app(app_config)
+    client = app.test_client()
+    home = client.get("/")
+    assert b'action="/backups/download"' in home.data
+    assert b"Download database backup" in home.data
+    original, = app_config["BACKUP_DIR"].glob("*.db")
+    original_contents = original.read_bytes()
+
+    for number in (1, 2):
+        with closing(get_connection(app_config["DATABASE"])) as conn:
+            conn.execute(
+                """INSERT INTO activity_logs
+                   (activity_type, date, duration_minutes, distance_miles, created_at)
+                   VALUES ('walk', '2026-12-16', ?, 1, '2026-12-16T12:00:00')""",
+                (number * 10,),
+            )
+            conn.commit()
+        with client.post("/backups/download") as response:
+            assert response.status_code == 200
+            assert response.data.startswith(b"SQLite format 3\x00")
+            filename = response.headers["Content-Disposition"].split("filename=", 1)[1]
+            assert (app_config["BACKUP_DIR"] / filename).read_bytes() == response.data
+            restored_path = tmp_path / f"restored-{number}.db"
+            restored_path.write_bytes(response.data)
+        with closing(sqlite3.connect(restored_path)) as restored:
+            assert restored.execute("SELECT COUNT(*) FROM activity_logs").fetchone()[0] == number
+            assert restored.execute("SELECT SUM(duration_minutes) FROM activity_logs").fetchone()[0] == (
+                10 if number == 1 else 30
+            )
+        assert original.read_bytes() == original_contents
+    assert client.get("/").status_code == 200
+    assert len(list(app_config["BACKUP_DIR"].glob("*.db"))) == 3
+    assert client.get("/backups/download").status_code == 405
+
+
+@pytest.mark.parametrize("failure", [OSError, sqlite3.DatabaseError, ValueError])
+def test_download_failure_is_reported_without_serving_a_stale_backup(app_config, monkeypatch, caplog, failure):
+    app = create_app(app_config)
+    original = backup.backup_database(app_config["DATABASE"], app_config["BACKUP_DIR"])
+    contents = original.read_bytes()
+
+    def fail(*args):
+        raise failure("Test export failure")
+
+    monkeypatch.setattr(app_module, "backup_database", fail)
+    response = app.test_client().post("/backups/download")
+    assert response.status_code == 500
+    assert b"Could not create or download the database backup" in response.data
+    assert "Content-Disposition" not in response.headers
+    assert "Database backup download failed" in caplog.text
+    assert original.read_bytes() == contents
+    assert list(app_config["BACKUP_DIR"].glob("*.db")) == [original]

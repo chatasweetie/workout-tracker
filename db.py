@@ -20,13 +20,14 @@ CREATE TABLE IF NOT EXISTS exercises (
   seconds INTEGER,
   per_side INTEGER NOT NULL DEFAULT 0,
   active INTEGER NOT NULL DEFAULT 1,
+  pt_only INTEGER NOT NULL DEFAULT 0 CHECK (pt_only IN (0,1)),
   UNIQUE (type, name)
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
   id INTEGER PRIMARY KEY,
   date TEXT NOT NULL,
-  day_type TEXT NOT NULL CHECK (day_type IN ('full','flex')),
+  day_type TEXT NOT NULL CHECK (day_type IN ('full','flex','pt')),
   started_at TEXT NOT NULL,
   finished_at TEXT
 );
@@ -49,6 +50,16 @@ CREATE TABLE IF NOT EXISTS strength_sets (
   set_number INTEGER NOT NULL,
   reps INTEGER,
   weight REAL
+);
+
+CREATE TABLE IF NOT EXISTS pt_exercises (
+  program_key TEXT PRIMARY KEY,
+  exercise_id INTEGER NOT NULL UNIQUE REFERENCES exercises(id)
+);
+
+CREATE TABLE IF NOT EXISTS pt_prescriptions (
+  session_item_id INTEGER PRIMARY KEY REFERENCES session_items(id),
+  prescription TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS exercise_review_notes (
@@ -155,7 +166,35 @@ def get_connection(db_path=DB_PATH):
 def init_db(conn):
     """Create the tables if they do not exist yet. Safe to run every time."""
     conn.executescript(SCHEMA)
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(exercises)")}
+    if "pt_only" not in columns:
+        conn.execute(
+            "ALTER TABLE exercises ADD COLUMN pt_only INTEGER NOT NULL DEFAULT 0 CHECK (pt_only IN (0,1))"
+        )
     conn.commit()
+    session_sql = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'sessions'"
+    ).fetchone()[0]
+    if "'pt'" not in session_sql:
+        # Rebuild only the parent table with foreign keys disabled; IDs and child rows stay intact.
+        conn.execute("PRAGMA foreign_keys = OFF")
+        try:
+            with conn:
+                conn.execute("BEGIN IMMEDIATE")
+                conn.execute("""CREATE TABLE sessions_new (
+                    id INTEGER PRIMARY KEY,
+                    date TEXT NOT NULL,
+                    day_type TEXT NOT NULL CHECK (day_type IN ('full','flex','pt')),
+                    started_at TEXT NOT NULL,
+                    finished_at TEXT
+                )""")
+                conn.execute("INSERT INTO sessions_new SELECT * FROM sessions")
+                conn.execute("DROP TABLE sessions")
+                conn.execute("ALTER TABLE sessions_new RENAME TO sessions")
+                if conn.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                    raise sqlite3.IntegrityError("PT migration failed the foreign key check.")
+        finally:
+            conn.execute("PRAGMA foreign_keys = ON")
 
 def close_expired_sessions(conn, now=None):
     """Close unfinished sessions started more than 24 hours ago.

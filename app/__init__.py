@@ -6,6 +6,7 @@ from app.exercise_editing import register_exercise_edit_routes
 from app.activities import register_activity_routes
 from app.retinol import register_retinol_routes
 from app.night import register_night_routes
+from app.pt import register_pt_routes
 
 
 from flask import (
@@ -15,11 +16,12 @@ from flask import (
     redirect,
     render_template,
     request,
+    send_file,
     url_for,
 )
 
 import config
-from backup import BACKUP_DIR, backup_if_due
+from backup import BACKUP_DIR, backup_database, backup_if_due
 from import_data import FILES
 from db import (
     DB_PATH,
@@ -108,6 +110,27 @@ def create_app(test_config=None):
             ).fetchall(),
         )
 
+    @app.post("/backups/download")
+    def download_backup():
+        try:
+            path = backup_database(app.config["DATABASE"], app.config["BACKUP_DIR"])
+            response = send_file(
+                path,
+                mimetype="application/vnd.sqlite3",
+                as_attachment=True,
+                download_name=path.name,
+                conditional=False,
+                max_age=0,
+            )
+        except (OSError, sqlite3.Error, ValueError):
+            app.logger.exception("Database backup download failed")
+            abort(
+                500,
+                description="Could not create or download the database backup. Your data is unchanged. Return Home and try again.",
+            )
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
+
     @app.post("/start")
     def start_session():
         now = datetime.now()
@@ -122,7 +145,7 @@ def create_app(test_config=None):
             """
             SELECT *
             FROM exercises
-            WHERE active = 1
+            WHERE active = 1 AND pt_only = 0
             ORDER BY id
             """
         ).fetchall()
@@ -257,5 +280,6 @@ def create_app(test_config=None):
     register_activity_routes(app, get_db)
     register_retinol_routes(app, get_db)
     register_night_routes(app, get_db)
+    register_pt_routes(app, get_db)
 
     return app

@@ -12,18 +12,14 @@
 
 <body>
   <main class="container">
-    <nav>
-      <a href="{{ url_for('home') }}">Home</a>
-      ·
-      <a href="{{ url_for('history') }}">History</a>
-    </nav>
+    {% include "navbar.html" %}
 
     <h1>Workout summary</h1>
 
     <p>{{ display_date }}</p>
 
     <p>
-      {{ "Full day" if session["day_type"] == "full" else "Flexibility" }}
+      {{ {"full": "Full day", "flex": "Flexibility", "pt": "Physical therapy (PT)"}[session["day_type"]] }}
     </p>
 
     <p>Started: {{ started_time }}</p>
@@ -50,6 +46,9 @@
       <article class="card">
         <h2>{{ item["position"] }}. {{ item["name"] }}</h2>
         <p>{{ item["block"] }} · {{ item["status"] }}</p>
+        {% if session["day_type"] == "pt" %}
+          <p>{{ item["dose"] }}</p>
+        {% endif %}
 
         {% if item["note"] %}
           <p class="preserve-lines">{{ item["note"] }}</p>
